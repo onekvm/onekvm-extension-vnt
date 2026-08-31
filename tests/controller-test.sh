@@ -33,6 +33,13 @@ status_output=$(printf '%s' '{"event":"invoke","extension_id":"vnt","enabled":tr
 printf '%s' "$status_output" | grep -q '"ready":true'
 printf '%s' "$status_output" | grep -q '"networkCode":"example-net"'
 
+printf '%s\n' '{"service_enabled":true,"network_code":"0123456789abcdef0123456789abcdefX","password":"secret","server":"tcp://127.0.0.1:6660","device_name":"onekvm","device_mode":"tun","ip":""}' >"$test_root/config/config.json"
+if printf '%s' '{"event":"enable","extension_id":"vnt","enabled":true}' | run_controller; then
+    echo 'expected invalid 33-byte network_code to fail' >&2
+    exit 1
+fi
+printf '%s\n' '{"service_enabled":true,"network_code":"example-net","password":"secret","server":"tcp://127.0.0.1:6660","device_name":"onekvm","device_mode":"tun","ip":""}' >"$test_root/config/config.json"
+
 ONEKVM_EXTENSION_CONFIG="$test_root/config" "$binary" --health
 
 mkdir -p "$test_root/bin"

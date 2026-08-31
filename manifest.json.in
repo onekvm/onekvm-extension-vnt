@@ -38,7 +38,7 @@
         "i18n": {"default": "VNT client", "zh": "VNT 客户端", "zh-TW": "VNT 用戶端"}
       },
       "network_code": {
-        "type": "string", "title": "Network code", "default": "", "maxLength": 64,
+        "type": "string", "title": "Network code", "default": "", "maxLength": 32,
         "i18n": {"default": "Network code", "zh": "组网编号", "zh-TW": "組網編號"}
       },
       "password": {
@@ -50,7 +50,7 @@
         "i18n": {"default": "Server", "zh": "服务端", "zh-TW": "服務端"}
       },
       "device_name": {
-        "type": "string", "title": "Device name", "default": "onekvm", "maxLength": 253,
+        "type": "string", "title": "Device name", "default": "onekvm", "maxLength": 128,
         "i18n": {"default": "Device name", "zh": "设备名称", "zh-TW": "裝置名稱"}
       },
       "device_mode": {

@@ -257,13 +257,13 @@ bool LoadSettings(bool allow_missing, Settings &settings, std::string &error) {
       OptionalString(root, "device_mode", settings.device_mode) &&
       OptionalString(root, "ip", settings.ip);
   json_object_put(root);
-  if (!valid || settings.network_code.size() > 64 ||
+  if (!valid || settings.network_code.size() > 32 ||
       settings.password.size() > 4096 || settings.server.size() > 1024 ||
-      settings.device_name.size() > 253 || settings.ip.size() > 15 ||
+      settings.device_name.size() > 128 || settings.ip.size() > 15 ||
       (settings.device_mode != "tun" && settings.device_mode != "tap" &&
        settings.device_mode != "no") ||
       (!settings.device_name.empty() &&
-       !ValidName(settings.device_name, 253)) ||
+       !ValidName(settings.device_name, 128)) ||
       (!settings.ip.empty() && !ValidIPv4(settings.ip))) {
     error = "invalid VNT settings";
     return false;
@@ -366,7 +366,7 @@ bool LoadOrCreateDeviceID(std::string &device_id, std::string &error) {
     while (!existing.empty() &&
            std::isspace(static_cast<unsigned char>(existing.back())))
       existing.pop_back();
-    if (!existing.empty() && ValidName(existing, 128)) {
+    if (!existing.empty() && ValidName(existing, 64)) {
       device_id = existing;
       return true;
     }

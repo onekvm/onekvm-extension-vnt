@@ -7,7 +7,7 @@
     zh: { title: 'VNT', description: '用组网编号和服务端加入 VNT 虚拟局域网。', status: '连接状态', ready: '已配置，等待组网', missing: '尚未填写组网编号或服务端', offline: 'vnt2_cli 尚未启动', network: '组网编号', servers: '服务端', settings: '连接设置', enabled: '启用 VNT 客户端', networkCode: '组网编号', password: '组网密码（建议填写）', server: '服务端（每行一个）', deviceName: '设备名称', deviceMode: '网卡模式', ip: '虚拟 IPv4（可选）', save: '保存设置', saved: 'VNT 设置已保存。', refresh: '刷新' },
     en: { title: 'VNT', description: 'Join a VNT virtual LAN with a network code and server.', status: 'Connection status', ready: 'Configured and waiting to join', missing: 'Network code or server is missing', offline: 'vnt2_cli is not running', network: 'Network code', servers: 'Servers', settings: 'Connection settings', enabled: 'Enable VNT client', networkCode: 'Network code', password: 'Password (recommended)', server: 'Servers (one per line)', deviceName: 'Device name', deviceMode: 'Device mode', ip: 'Virtual IPv4 (optional)', save: 'Save settings', saved: 'VNT settings saved.', refresh: 'Refresh' },
   })
-  const namePattern = /^[A-Za-z0-9][A-Za-z0-9._-]{0,252}$/
+  const namePattern = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/
   const ipv4Pattern = /^(?:\d{1,3}\.){3}\d{1,3}$/
   const modeOptions = ['tun', 'tap', 'no'].map((value) => ({ label: value, value }))
 
@@ -34,7 +34,7 @@
       const snapshot = () => JSON.stringify([serviceEnabled.value, networkCode.value, password.value, server.value, deviceName.value, deviceMode.value, ip.value])
       saved.value = snapshot()
       const dirty = computed(() => snapshot() !== saved.value)
-      const valid = computed(() => networkCode.value.length > 0 && networkCode.value.length <= 64 &&
+      const valid = computed(() => networkCode.value.length > 0 && networkCode.value.length <= 32 &&
         password.value.length <= 4096 &&
         server.value.trim().length > 0 && server.value.length <= 1024 &&
         namePattern.test(deviceName.value) &&
@@ -120,10 +120,10 @@
           h('strong', labels.settings),
           h('label', { class: 'ok-switch' }, [h('span', labels.enabled), h(NSwitch, { value: serviceEnabled.value, disabled: Boolean(busy.value), 'onUpdate:value': (value) => { serviceEnabled.value = value } })]),
           h('div', { class: 'ok-grid' }, [
-            h('label', [h('span', labels.networkCode), h(NInput, { value: networkCode.value, maxlength: 64, disabled: Boolean(busy.value), 'onUpdate:value': (value) => { networkCode.value = value } })]),
+            h('label', [h('span', labels.networkCode), h(NInput, { value: networkCode.value, maxlength: 32, disabled: Boolean(busy.value), 'onUpdate:value': (value) => { networkCode.value = value } })]),
             h('label', [h('span', labels.password), h(NInput, { value: password.value, type: 'password', showPasswordOn: 'click', maxlength: 4096, disabled: Boolean(busy.value), 'onUpdate:value': (value) => { password.value = value } })]),
             h('label', { class: 'ok-span' }, [h('span', labels.server), h(NInput, { value: server.value, type: 'textarea', rows: 3, maxlength: 1024, disabled: Boolean(busy.value), 'onUpdate:value': (value) => { server.value = value } })]),
-            h('label', [h('span', labels.deviceName), h(NInput, { value: deviceName.value, maxlength: 253, disabled: Boolean(busy.value), 'onUpdate:value': (value) => { deviceName.value = value } })]),
+            h('label', [h('span', labels.deviceName), h(NInput, { value: deviceName.value, maxlength: 128, disabled: Boolean(busy.value), 'onUpdate:value': (value) => { deviceName.value = value } })]),
             h('label', [h('span', labels.deviceMode), h(NSelect, { value: deviceMode.value, options: modeOptions, disabled: Boolean(busy.value), 'onUpdate:value': (value) => { deviceMode.value = value || 'tun' } })]),
             h('label', [h('span', labels.ip), h(NInput, { value: ip.value, maxlength: 15, disabled: Boolean(busy.value), 'onUpdate:value': (value) => { ip.value = value } })]),
           ]),
