@@ -1,0 +1,70 @@
+{
+  "manifest_version": 1,
+  "id": "vnt",
+  "i18n": {
+    "default": {"name": "VNT", "description": "Connect OneKVM to a VNT virtual LAN."},
+    "zh": {"name": "VNT", "description": "将 OneKVM 连接到 VNT 虚拟局域网。"},
+    "zh-TW": {"name": "VNT", "description": "將 OneKVM 連接到 VNT 虛擬區域網路。"}
+  },
+  "version": "@VERSION@",
+  "api_version": 2,
+  "architecture": "@ARCH@",
+  "kind": "service",
+  "author": "OneKVM",
+  "homepage": "https://github.com/onekvm/onekvm-extension-vnt",
+  "entrypoint": "bin/onekvm-vnt-controller",
+  "kernel_modules": ["tun"],
+  "permissions": ["network", "network-admin"],
+  "capabilities": [],
+  "services": [{
+    "id": "vnt_cli",
+    "i18n": {
+      "default": {"name": "vnt2_cli", "description": "VNT 2 client that joins a shared virtual LAN."},
+      "zh": {"name": "vnt2_cli", "description": "加入共享虚拟局域网的 VNT 2 客户端。"},
+      "zh-TW": {"name": "vnt2_cli", "description": "加入共享虛擬區域網路的 VNT 2 用戶端。"}
+    }
+  }],
+  "icon": {"source": "custom", "path": "web/logo.svg"},
+  "page": {"title": "VNT", "renderer": "vue", "entrypoint": "web/page.js", "icon": {"source": "custom", "path": "web/logo.svg"}},
+  "controller": {"runtime": "executable", "entrypoint": "bin/onekvm-vnt-controller", "arguments": ["--controller"], "timeout_seconds": 5},
+  "methods": {"status": {}},
+  "settings_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["service_enabled", "network_code", "password", "server", "device_name", "device_mode", "ip"],
+    "properties": {
+      "service_enabled": {
+        "type": "boolean", "title": "VNT client", "default": true,
+        "i18n": {"default": "VNT client", "zh": "VNT 客户端", "zh-TW": "VNT 用戶端"}
+      },
+      "network_code": {
+        "type": "string", "title": "Network code", "default": "", "maxLength": 64,
+        "i18n": {"default": "Network code", "zh": "组网编号", "zh-TW": "組網編號"}
+      },
+      "password": {
+        "type": "string", "format": "password", "title": "Password", "default": "", "maxLength": 4096,
+        "i18n": {"default": "Password", "zh": "组网密码", "zh-TW": "組網密碼"}
+      },
+      "server": {
+        "type": "string", "title": "Server", "default": "101.35.230.139:6660", "maxLength": 1024,
+        "i18n": {"default": "Server", "zh": "服务端", "zh-TW": "服務端"}
+      },
+      "device_name": {
+        "type": "string", "title": "Device name", "default": "onekvm", "maxLength": 253,
+        "i18n": {"default": "Device name", "zh": "设备名称", "zh-TW": "裝置名稱"}
+      },
+      "device_mode": {
+        "type": "string", "title": "Device mode", "default": "tun", "enum": ["tun", "tap", "no"],
+        "i18n": {"default": "Device mode", "zh": "网卡模式", "zh-TW": "網卡模式"}
+      },
+      "ip": {
+        "type": "string", "title": "Virtual IPv4", "default": "", "maxLength": 15,
+        "i18n": {"default": "Virtual IPv4", "zh": "虚拟 IPv4", "zh-TW": "虛擬 IPv4"}
+      }
+    }
+  },
+  "secret_fields": ["/password"],
+  "memory_budget": "32M",
+  "resource_limits": {"memory_max": "48M", "cpu_quota": "50%", "tasks_max": 64, "limit_nofile": 1024},
+  "healthcheck": {"type": "exec", "command": ["bin/onekvm-vnt-controller", "--health"], "timeout_seconds": 5}
+}

@@ -1,0 +1,54 @@
+#!/bin/sh
+set -eu
+
+binary=$1
+test_root=${TMPDIR:-/tmp}/onekvm-vnt-controller-$$
+trap 'rm -rf "$test_root"' EXIT HUP INT TERM
+mkdir -p "$test_root/config" "$test_root/data" "$test_root/sockets"
+printf '%s\n' '{"service_enabled":true,"network_code":"","password":"","server":"101.35.230.139:6660","device_name":"onekvm","device_mode":"tun","ip":""}' >"$test_root/config/config.json"
+
+run_controller() {
+    ONEKVM_EXTENSION_CONFIG="$test_root/config" \
+    ONEKVM_EXTENSION_DATA="$test_root/data" \
+    ONEKVM_EXTENSION_SOCKET="$test_root/sockets" \
+        "$binary" --controller
+}
+
+enable_output=$(printf '%s' '{"event":"enable","extension_id":"vnt","enabled":true}' | run_controller)
+printf '%s' "$enable_output" | grep -q '"type":"remove_all"'
+
+printf '%s\n' '{"service_enabled":true,"network_code":"example-net","password":"secret","server":"tcp://127.0.0.1:6660","device_name":"onekvm","device_mode":"tun","ip":""}' >"$test_root/config/config.json"
+enable_output=$(printf '%s' '{"event":"enable","extension_id":"vnt","enabled":true}' | run_controller)
+printf '%s' "$enable_output" | grep -q '"type":"ensure"'
+printf '%s' "$enable_output" | grep -q '"name":"vnt_cli"'
+
+change_output=$(printf '%s' '{"event":"config_changed","extension_id":"vnt","enabled":true}' | run_controller)
+printf '%s' "$change_output" | grep -q '"type":"remove_all"'
+printf '%s' "$change_output" | grep -q '"type":"ensure"'
+
+disable_output=$(printf '%s' '{"event":"disable","extension_id":"vnt","enabled":false}' | run_controller)
+printf '%s' "$disable_output" | grep -q '"type":"remove_all"'
+
+status_output=$(printf '%s' '{"event":"invoke","extension_id":"vnt","enabled":true,"method":"status","request":null}' | run_controller)
+printf '%s' "$status_output" | grep -q '"ready":true'
+printf '%s' "$status_output" | grep -q '"networkCode":"example-net"'
+
+ONEKVM_EXTENSION_CONFIG="$test_root/config" "$binary" --health
+
+mkdir -p "$test_root/bin"
+cp "$binary" "$test_root/bin/onekvm-vnt-controller"
+cat >"$test_root/bin/vnt2_cli" <<'EOF'
+#!/bin/sh
+printf '%s\n' "$@" >"$ONEKVM_EXTENSION_DATA/vnt-arguments"
+EOF
+chmod 0755 "$test_root/bin/vnt2_cli"
+ONEKVM_EXTENSION_CONFIG="$test_root/config" \
+ONEKVM_EXTENSION_DATA="$test_root/data" \
+ONEKVM_EXTENSION_SOCKET="$test_root/sockets" \
+    "$test_root/bin/onekvm-vnt-controller" --run
+grep -Fxq -- "--conf" "$test_root/data/vnt-arguments"
+grep -q 'network_code = "example-net"' "$test_root/data/vnt.toml"
+grep -q 'server = \["tcp://127.0.0.1:6660"\]' "$test_root/data/vnt.toml"
+grep -q 'password = "secret"' "$test_root/data/vnt.toml"
+grep -vq -- 'secret' "$test_root/data/vnt-arguments"
+[ "$(stat -c '%a' "$test_root/data/vnt.toml")" = 600 ]
