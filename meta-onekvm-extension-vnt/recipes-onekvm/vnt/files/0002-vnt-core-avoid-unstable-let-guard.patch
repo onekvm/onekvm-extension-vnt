@@ -1,0 +1,35 @@
+From: OneKVM Project <dev@onekvm.org>
+Subject: [PATCH] vnt-core: avoid unstable let guard syntax
+
+Rust match guards containing `if let` remain unstable.  Keep the same
+preferred peer and destination fallback order using a stable nested `if let`
+so the pinned VNT source builds with OpenEmbedded's stable Rust toolchain.
+
+Upstream-Status: Pending
+Signed-off-by: OneKVM Project <dev@onekvm.org>
+---
+ vnt-core/src/tunnel_core/outbound.rs | 10 +++++-----
+ 1 file changed, 5 insertions(+), 5 deletions(-)
+
+diff --git a/vnt-core/src/tunnel_core/outbound.rs b/vnt-core/src/tunnel_core/outbound.rs
+--- a/vnt-core/src/tunnel_core/outbound.rs
++++ b/vnt-core/src/tunnel_core/outbound.rs
+@@ -86,11 +86,11 @@ impl BasicOutbound {
+                     self.server_outbound.send_raw(dest, packet).await?;
+                     return Ok(());
+                 }
+-                Some(PreferredTurn::Peer(turn_ip))
+-                    if let Some(route) = p2p.get_direct_route_by_id(&turn_ip) =>
+-                {
+-                    p2p.send_raw_to(packet, &route.route_key()).await?;
+-                    return Ok(());
++                Some(PreferredTurn::Peer(turn_ip)) => {
++                    if let Some(route) = p2p.get_direct_route_by_id(&turn_ip) {
++                        p2p.send_raw_to(packet, &route.route_key()).await?;
++                        return Ok(());
++                    }
+                 }
+                 _ => {}
+             }
+-- 
+2.47.3
