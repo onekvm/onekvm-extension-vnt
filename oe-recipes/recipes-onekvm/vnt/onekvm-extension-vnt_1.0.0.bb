@@ -1,11 +1,14 @@
 SUMMARY = "OneKVM VNT virtual LAN service extension"
 HOMEPAGE = "https://github.com/vnt-dev/vnt"
 LICENSE = "GPL-3.0-only & Apache-2.0"
+ONEKVM_EXTENSION_SOURCE ?= "${UNPACKDIR}/extension"
+ONEKVM_EXTENSION_SOURCE_REV ?= "${ONEKVM_COMPONENT_SRCREV}"
+do_compile[vardeps] += "ONEKVM_EXTENSION_SOURCE_REV"
 LIC_FILES_CHKSUM = "\
-    file://../extension/LICENSE;md5=1ebbd3e34237af26da5dc08a4e440464 \
+    file://${ONEKVM_EXTENSION_SOURCE}/LICENSE;md5=1ebbd3e34237af26da5dc08a4e440464 \
     file://LICENSE;md5=7fe566b56756faba170bea864791e790 \
 "
-PR = "r1"
+PR = "r3"
 
 ONEKVM_COMPONENT_GIT_URI ??= "git://github.com/onekvm/onekvm-extension-vnt.git;protocol=https;branch=main"
 ONEKVM_COMPONENT_SRCREV ??= ""
@@ -38,7 +41,7 @@ do_compile[dirs] = "${B}"
 DEPENDS += "json-c protobuf-native"
 ONEKVM_EXTENSION_ID = "vnt"
 ONEKVM_EXTENSION_API_VERSION = "2"
-ONEKVM_EXTENSION_MANIFEST_TEMPLATE = "${UNPACKDIR}/extension/manifest.json.in"
+ONEKVM_EXTENSION_MANIFEST_TEMPLATE = "${ONEKVM_EXTENSION_SOURCE}/manifest.json.in"
 
 PACKAGES = "${PN}-dbg vnt ${PN}"
 FILES:${PN} = "\
@@ -47,13 +50,12 @@ FILES:${PN} = "\
     ${ONEKVM_EXTENSION_ROOT}/web \
 "
 FILES:vnt = "\
-    ${ONEKVM_EXTENSION_ROOT}/bin/vnt2_cli \
-    ${ONEKVM_EXTENSION_ROOT}/bin/vnt2_ctrl \
+    ${bindir}/vnt2_cli \
+    ${bindir}/vnt2_ctrl \
 "
-RDEPENDS:${PN} += "vnt"
+RDEPENDS:${PN} += "vnt onekvm-kernel-module-tun"
 RREPLACES:vnt += "${PN}-runtime (<= 1.0.0-r0)"
 RCONFLICTS:vnt += "${PN}-runtime (<= 1.0.0-r0)"
-RDEPENDS:${PN}:append:onekvm-nanokvm = " onekvm-kernel-module-tun"
 INSANE_SKIP:${PN} += "already-stripped"
 INSANE_SKIP:vnt += "already-stripped"
 INSANE_SKIP:${PN}-dbg += "buildpaths"
@@ -76,15 +78,15 @@ do_compile:prepend() {
 
     install -d ${B}/bin
     ${CXX} ${CXXFLAGS} -I${STAGING_INCDIR} \
-        ${UNPACKDIR}/extension/src/main.cpp ${STAGING_LIBDIR}/libjson-c.a -lm ${LDFLAGS} \
+        ${ONEKVM_EXTENSION_SOURCE}/src/main.cpp ${STAGING_LIBDIR}/libjson-c.a -lm ${LDFLAGS} \
         -o ${B}/bin/onekvm-vnt-controller
 }
 
 do_install() {
-    oe_runmake -C ${UNPACKDIR}/extension install \
+    oe_runmake -C ${ONEKVM_EXTENSION_SOURCE} install \
         CONTROLLER_BINARY=${B}/bin/onekvm-vnt-controller \
         RUNTIME_BINARY=${B}/target/${RUST_HOST_SYS}/${BUILD_DIR}/vnt2_cli \
         CLI_BINARY=${B}/target/${RUST_HOST_SYS}/${BUILD_DIR}/vnt2_ctrl \
-        DESTDIR=${D} PREFIX=${ONEKVM_EXTENSION_ROOT} \
+        DESTDIR=${D} PREFIX=${ONEKVM_EXTENSION_ROOT} BINDIR=${bindir} \
         VERSION=${PV} ARCH=${TARGET_ARCH}
 }

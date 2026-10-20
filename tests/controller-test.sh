@@ -52,6 +52,7 @@ chmod 0755 "$test_root/bin/vnt2_cli"
 ONEKVM_EXTENSION_CONFIG="$test_root/config" \
 ONEKVM_EXTENSION_DATA="$test_root/data" \
 ONEKVM_EXTENSION_SOCKET="$test_root/sockets" \
+ONEKVM_VNT2_CLI="$test_root/bin/vnt2_cli" \
     "$test_root/bin/onekvm-vnt-controller" --run
 grep -Fxq -- "--conf" "$test_root/data/vnt-arguments"
 grep -q 'network_code = "example-net"' "$test_root/data/vnt.toml"

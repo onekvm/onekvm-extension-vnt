@@ -9,7 +9,7 @@
   "version": "@VERSION@",
   "api_version": 2,
   "architecture": "@ARCH@",
-  "kind": "service",
+  "kind": "network",
   "author": "OneKVM",
   "homepage": "https://github.com/onekvm/onekvm-extension-vnt",
   "entrypoint": "bin/onekvm-vnt-controller",
