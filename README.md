@@ -23,8 +23,8 @@ This extension is a client only. It does not run the VNT server (`vnts`).
 ## Install and enable
 
 ```sh
-onekvm-plugin-manager enable vnt
-onekvm-plugin-manager disable vnt
+onekvm-extension enable vnt
+onekvm-extension disable vnt
 ```
 
 NanoKVM `extension_memory_budget` is 64M. Enable VNT (32M) only when another

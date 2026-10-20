@@ -21,8 +21,8 @@
 ## 安装与启用
 
 ```sh
-onekvm-plugin-manager enable vnt
-onekvm-plugin-manager disable vnt
+onekvm-extension enable vnt
+onekvm-extension disable vnt
 ```
 
 NanoKVM 的 `extension_memory_budget` 是 64M。启用 VNT（32M）时，请先关掉容器
