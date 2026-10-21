@@ -8,7 +8,7 @@ LIC_FILES_CHKSUM = "\
     file://${ONEKVM_EXTENSION_SOURCE}/LICENSE;md5=1ebbd3e34237af26da5dc08a4e440464 \
     file://LICENSE;md5=7fe566b56756faba170bea864791e790 \
 "
-PR = "r3"
+PR = "r4"
 
 ONEKVM_COMPONENT_GIT_URI ??= "git://github.com/onekvm/onekvm-extension-vnt.git;protocol=https;branch=main"
 ONEKVM_COMPONENT_SRCREV ??= ""
