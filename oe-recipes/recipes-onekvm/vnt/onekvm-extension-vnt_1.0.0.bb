@@ -8,7 +8,7 @@ LIC_FILES_CHKSUM = "\
     file://${ONEKVM_EXTENSION_SOURCE}/LICENSE;md5=1ebbd3e34237af26da5dc08a4e440464 \
     file://LICENSE;md5=7fe566b56756faba170bea864791e790 \
 "
-PR = "r4"
+PR = "r5"
 
 ONEKVM_COMPONENT_GIT_URI ??= "git://github.com/onekvm/onekvm-extension-vnt.git;protocol=https;branch=main"
 ONEKVM_COMPONENT_SRCREV ??= ""
@@ -16,12 +16,11 @@ SRC_URI = "\
     ${ONEKVM_COMPONENT_GIT_URI};name=extension;destsuffix=extension \
     git://github.com/vnt-dev/vnt.git;protocol=https;nobranch=1;name=vnt;destsuffix=vnt \
     file://0001-time-0.3.29-rustc-1.80-e0282.patch;apply=no \
-    file://0002-vnt-core-avoid-unstable-let-guard.patch \
     file://trim-workspace.py \
 "
 SRCREV_FORMAT = "extension_vnt"
 SRCREV_extension = "${ONEKVM_COMPONENT_SRCREV}"
-SRCREV_vnt = "c911b44b9015cdc119e0ab4583f018a335c9af12"
+SRCREV_vnt = "cff68aafaea19a8421adb1bac1d42a24059130db"
 S = "${UNPACKDIR}/vnt"
 
 inherit cargo onekvm-extension
@@ -53,7 +52,7 @@ FILES:vnt = "\
     ${bindir}/vnt2_cli \
     ${bindir}/vnt2_ctrl \
 "
-RDEPENDS:${PN} += "vnt onekvm-kernel-module-tun"
+RDEPENDS:${PN} += "vnt (= ${EXTENDPKGV}) onekvm-kernel-module-tun"
 RREPLACES:vnt += "${PN}-runtime (<= 1.0.0-r0)"
 RCONFLICTS:vnt += "${PN}-runtime (<= 1.0.0-r0)"
 INSANE_SKIP:${PN} += "already-stripped"
