@@ -31,7 +31,7 @@
   "settings_schema": {
     "type": "object",
     "additionalProperties": false,
-    "required": ["service_enabled", "network_code", "password", "server", "device_name", "device_mode", "ip"],
+    "required": ["service_enabled", "network_code", "server", "device_name", "device_mode"],
     "properties": {
       "service_enabled": {
         "type": "boolean", "title": "VNT client", "default": true,
