@@ -40,7 +40,10 @@ if printf '%s' '{"event":"enable","extension_id":"vnt","enabled":true}' | run_co
 fi
 printf '%s\n' '{"service_enabled":true,"network_code":"example-net","password":"secret","server":"tcp://127.0.0.1:6660","device_name":"onekvm","device_mode":"tun","ip":""}' >"$test_root/config/config.json"
 
-ONEKVM_EXTENSION_CONFIG="$test_root/config" "$binary" --health
+if ONEKVM_EXTENSION_CONFIG="$test_root/config" "$binary" --health; then
+  echo "configured service reported healthy without a client" >&2
+  exit 1
+fi
 
 mkdir -p "$test_root/bin"
 cp "$binary" "$test_root/bin/onekvm-vnt-controller"

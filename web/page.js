@@ -3,9 +3,9 @@
   const { computed, defineComponent, h, onBeforeUnmount, onMounted, ref } = runtime.vue
   const { NAlert, NButton, NInput, NSelect, NSpin, NSwitch, NTag, useMessage } = runtime.naive
   const labels = runtime.i18n.createMessages({
-    'zh-TW': { title: 'VNT', description: '用組網編號和服務端加入 VNT 虛擬區域網路。', status: '連線狀態', ready: '已設定，等待組網', missing: '尚未填寫組網編號或服務端', offline: 'vnt2_cli 尚未啟動', network: '組網編號', servers: '服務端', settings: '連線設定', enabled: '啟用 VNT 用戶端', networkCode: '組網編號', password: '組網密碼（建議填寫）', server: '服務端（每行一個）', deviceName: '裝置名稱', deviceMode: '網卡模式', ip: '虛擬 IPv4（可選）', save: '儲存設定', saved: 'VNT 設定已儲存。', refresh: '重新整理' },
-    zh: { title: 'VNT', description: '用组网编号和服务端加入 VNT 虚拟局域网。', status: '连接状态', ready: '已配置，等待组网', missing: '尚未填写组网编号或服务端', offline: 'vnt2_cli 尚未启动', network: '组网编号', servers: '服务端', settings: '连接设置', enabled: '启用 VNT 客户端', networkCode: '组网编号', password: '组网密码（建议填写）', server: '服务端（每行一个）', deviceName: '设备名称', deviceMode: '网卡模式', ip: '虚拟 IPv4（可选）', save: '保存设置', saved: 'VNT 设置已保存。', refresh: '刷新' },
-    en: { title: 'VNT', description: 'Join a VNT virtual LAN with a network code and server.', status: 'Connection status', ready: 'Configured and waiting to join', missing: 'Network code or server is missing', offline: 'vnt2_cli is not running', network: 'Network code', servers: 'Servers', settings: 'Connection settings', enabled: 'Enable VNT client', networkCode: 'Network code', password: 'Password (recommended)', server: 'Servers (one per line)', deviceName: 'Device name', deviceMode: 'Device mode', ip: 'Virtual IPv4 (optional)', save: 'Save settings', saved: 'VNT settings saved.', refresh: 'Refresh' },
+    'zh-TW': { title: 'VNT', description: '用組網編號和服務端加入 VNT 虛擬區域網路。', status: '連線狀態', stopped: '服務未執行', ready: '已設定，等待組網', missing: '尚未填寫組網編號或服務端', offline: 'vnt2_cli 尚未啟動', network: '組網編號', servers: '服務端', settings: '連線設定', enabled: '啟用 VNT 用戶端', networkCode: '組網編號', password: '組網密碼（建議填寫）', server: '服務端（每行一個）', deviceName: '裝置名稱', deviceMode: '網卡模式', ip: '虛擬 IPv4（可選）', save: '儲存設定', saved: 'VNT 設定已儲存。', refresh: '重新整理' },
+    zh: { title: 'VNT', description: '用组网编号和服务端加入 VNT 虚拟局域网。', status: '连接状态', stopped: '服务未运行', ready: '已配置，等待组网', missing: '尚未填写组网编号或服务端', offline: 'vnt2_cli 尚未启动', network: '组网编号', servers: '服务端', settings: '连接设置', enabled: '启用 VNT 客户端', networkCode: '组网编号', password: '组网密码（建议填写）', server: '服务端（每行一个）', deviceName: '设备名称', deviceMode: '网卡模式', ip: '虚拟 IPv4（可选）', save: '保存设置', saved: 'VNT 设置已保存。', refresh: '刷新' },
+    en: { title: 'VNT', description: 'Join a VNT virtual LAN with a network code and server.', status: 'Connection status', stopped: 'Service is stopped', ready: 'Configured and waiting to join', missing: 'Network code or server is missing', offline: 'vnt2_cli is not running', network: 'Network code', servers: 'Servers', settings: 'Connection settings', enabled: 'Enable VNT client', networkCode: 'Network code', password: 'Password (recommended)', server: 'Servers (one per line)', deviceName: 'Device name', deviceMode: 'Device mode', ip: 'Virtual IPv4 (optional)', save: 'Save settings', saved: 'VNT settings saved.', refresh: 'Refresh' },
   })
   const namePattern = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/
   const ipv4Pattern = /^(?:\d{1,3}\.){3}\d{1,3}$/
@@ -112,7 +112,7 @@
         ]),
         error.value ? h(NAlert, { type: 'error', showIcon: false }, { default: () => error.value }) : null,
         h(NSpin, { show: loading.value && busy.value === 'refresh' }, { default: () => h('article', { class: 'ok-card ok-status' }, [
-          h(NTag, { size: 'small', type: status.value.ready ? 'success' : 'warning', bordered: false }, { default: () => status.value.ready ? labels.ready : labels.missing }),
+          h(NTag, { size: 'small', type: status.value.ready ? (status.value.running === false ? 'error' : 'success') : 'warning', bordered: false }, { default: () => status.value.ready ? (status.value.running === false ? labels.stopped : labels.ready) : labels.missing }),
           status.value.networkCode ? h('span', `${labels.network}: ${status.value.networkCode}`) : h('span', { class: 'ok-muted' }, labels.offline),
           Array.isArray(status.value.servers) && status.value.servers.length ? h('small', `${labels.servers}: ${status.value.servers.join(', ')}`) : null,
         ]) }),

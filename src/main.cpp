@@ -330,12 +330,52 @@ std::string EscapeTOML(std::string_view input) {
   return output;
 }
 
+bool PrepareDirectory(const std::string &path, mode_t mode, std::string &error) {
+  std::error_code filesystem_error;
+  std::filesystem::create_directories(path, filesystem_error);
+  if (filesystem_error) {
+    error = "create directory " + path + ": " + filesystem_error.message();
+    return false;
+  }
+  const int fd = open(path.c_str(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+  if (fd < 0) {
+    error = "open directory " + path + ": " + std::strerror(errno);
+    return false;
+  }
+  struct stat status {};
+  const bool ready = fstat(fd, &status) == 0 &&
+                     ((status.st_mode & 07777) == mode || fchmod(fd, mode) == 0);
+  if (!ready)
+    error = "set directory permissions " + path + ": " + std::strerror(errno);
+  close(fd);
+  return ready;
+}
+
 bool WriteSecret(const std::string &path, const std::string &data,
                  std::string &error) {
-  const int fd =
-      open(path.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
+  struct stat status {};
+  if (lstat(path.c_str(), &status) == 0) {
+    if (!S_ISREG(status.st_mode)) {
+      error = "not a regular file: " + path;
+      return false;
+    }
+    if ((status.st_mode & 07777) == 0600 &&
+        status.st_size == static_cast<off_t>(data.size())) {
+      std::string existing;
+      if (!ReadFile(path, false, existing, error))
+        return false;
+      if (existing == data)
+        return true;
+    }
+  } else if (errno != ENOENT) {
+    error = "inspect " + path + ": " + std::strerror(errno);
+    return false;
+  }
+
+  std::string temporary = path + ".XXXXXX";
+  const int fd = mkostemp(temporary.data(), O_CLOEXEC);
   if (fd < 0) {
-    error = "open " + path + ": " + std::strerror(errno);
+    error = "create temporary file for " + path + ": " + std::strerror(errno);
     return false;
   }
   std::string_view remaining(data);
@@ -345,20 +385,28 @@ bool WriteSecret(const std::string &path, const std::string &data,
       continue;
     if (written <= 0) {
       error = "write " + path + ": " + std::strerror(errno);
-      close(fd);
-      return false;
+      break;
     }
     remaining.remove_prefix(static_cast<std::size_t>(written));
   }
-  if (close(fd) != 0) {
-    error = "close " + path + ": " + std::strerror(errno);
-    return false;
+  const int closed = close(fd);
+  if (remaining.empty()) {
+    if (closed == 0 && rename(temporary.c_str(), path.c_str()) == 0)
+      return true;
+    error = "replace " + path + ": " + std::strerror(errno);
   }
-  return true;
+  unlink(temporary.c_str());
+  return false;
 }
 
-bool LoadOrCreateDeviceID(std::string &device_id, std::string &error) {
-  const std::string path = DataPath() + "/device-id";
+bool LoadOrCreateDeviceID(const std::string &data, std::string &device_id,
+                          std::string &error) {
+  const std::string path = data + "/device-id";
+  struct stat status {};
+  if (lstat(path.c_str(), &status) == 0 && !S_ISREG(status.st_mode)) {
+    error = "not a regular file: " + path;
+    return false;
+  }
   std::string existing;
   if (ReadFile(path, true, existing, error)) {
     while (!existing.empty() &&
@@ -366,7 +414,8 @@ bool LoadOrCreateDeviceID(std::string &device_id, std::string &error) {
       existing.pop_back();
     if (!existing.empty() && ValidName(existing, 64)) {
       device_id = existing;
-      return true;
+      return (status.st_mode & 07777) == 0600 ||
+             WriteSecret(path, existing + "\n", error);
     }
   } else {
     return false;
@@ -461,10 +510,37 @@ void PrintReplacePlan() {
   json_object_put(plan);
 }
 
+bool ServiceRunning() {
+  // The helper puts its command processes and each supervised service in
+  // separate cgroups. Check the executable as well as cgroup membership:
+  // the controller may still be preparing files or about to exit.
+  constexpr auto service = "vnt_cli";
+  const auto executable = Executable("vnt2_cli");
+  std::ifstream groups("/proc/self/cgroup");
+  std::string line;
+  if (!std::getline(groups, line) || line.compare(0, 4, "0::/") != 0)
+    return false;
+  const std::filesystem::path supervisor = line.substr(4);
+  if (supervisor.filename() != "supervisor")
+    return false;
+  const auto group = "/sys/fs/cgroup" / supervisor.parent_path();
+  std::ifstream processes(group / "instances" / service / "cgroup.procs");
+  unsigned pid;
+  while (processes >> pid) {
+    std::error_code error;
+    if (std::filesystem::equivalent("/proc/" + std::to_string(pid) + "/exe",
+                                    executable, error))
+      return true;
+  }
+  return false;
+}
+
 void PrintStatus(const Settings &settings) {
   json_object *response = json_object_new_object();
   json_object_object_add(response, "ready",
                          json_object_new_boolean(Ready(settings)));
+  json_object_object_add(response, "running",
+                         json_object_new_boolean(Ready(settings) && ServiceRunning()));
   json_object_object_add(response, "serviceEnabled",
                          json_object_new_boolean(settings.service_enabled));
   json_object_object_add(response, "networkCode",
@@ -486,6 +562,14 @@ void PrintStatus(const Settings &settings) {
             << '\n'
             << std::flush;
   json_object_put(plan);
+}
+
+bool PrepareConfig(const Settings &settings, const std::string &data,
+                   std::string &error) {
+  std::string device_id;
+  if (!LoadOrCreateDeviceID(data, device_id, error))
+    return false;
+  return WriteSecret(data + "/vnt.toml", RenderConfig(settings, device_id), error);
 }
 
 bool Controller(std::string &error) {
@@ -544,6 +628,12 @@ bool Controller(std::string &error) {
     PrintPlan(nullptr, false);
     return true;
   }
+  if (event == "enable" || event == "config_changed") {
+    const auto data = DataPath();
+    if (!PrepareDirectory(data, 0750, error) ||
+        !PrepareConfig(settings, data, error))
+      return false;
+  }
   if (event == "config_changed")
     PrintReplacePlan();
   else
@@ -560,23 +650,11 @@ int Run(std::string &error) {
     return 1;
   }
   const std::string data = DataPath();
-  std::error_code filesystem_error;
-  std::filesystem::create_directories(data, filesystem_error);
-  if (filesystem_error) {
-    error = "create data directory: " + filesystem_error.message();
+  if (!PrepareDirectory(data, 0750, error))
     return 1;
-  }
-  if (chmod(data.c_str(), 0750) != 0) {
-    error = "set data directory permissions: " +
-            std::string(std::strerror(errno));
-    return 1;
-  }
-  std::string device_id;
-  if (!LoadOrCreateDeviceID(device_id, error))
+  if (!PrepareConfig(settings, data, error))
     return 1;
   const std::string config_path = data + "/vnt.toml";
-  if (!WriteSecret(config_path, RenderConfig(settings, device_id), error))
-    return 1;
   Exec({Executable("vnt2_cli"), "--conf", config_path});
 }
 
@@ -589,7 +667,12 @@ int main(int argc, char **argv) {
     result = Controller(error) ? 0 : 1;
   } else if (argc == 2 && std::string_view(argv[1]) == "--health") {
     Settings settings;
-    result = LoadSettings(true, settings, error) ? 0 : 1;
+    if (LoadSettings(true, settings, error)) {
+      if (!Ready(settings) || ServiceRunning())
+        result = 0;
+      else
+        error = "vnt2_cli is not running";
+    }
   } else if (argc == 2 && std::string_view(argv[1]) == "--run") {
     result = Run(error);
   } else {
