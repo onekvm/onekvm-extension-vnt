@@ -15,6 +15,7 @@ ONEKVM_COMPONENT_SRCREV ??= ""
 SRC_URI = "\
     ${ONEKVM_COMPONENT_GIT_URI};name=extension;destsuffix=extension \
     git://github.com/vnt-dev/vnt.git;protocol=https;nobranch=1;name=vnt;destsuffix=vnt \
+    file://0001-Resolve-STUN-servers-without-blocking-Tokio.patch \
     file://0001-time-0.3.29-rustc-1.80-e0282.patch;apply=no \
     file://trim-workspace.py \
 "

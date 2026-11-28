@@ -1,0 +1,38 @@
+From: OneKVM Project <dev@onekvm.com>
+Subject: [PATCH] Resolve STUN servers without blocking Tokio
+
+rustp2p's NAT classification resolves each STUN server with synchronous
+ToSocketAddrs. When DNS is slow, this can occupy the only Tokio worker
+on a single-core host before even the configured server can register.
+Resolve STUN names through Tokio first and pass only socket addresses to
+the classifier. Leave server registration and the NAT policy unchanged.
+
+Upstream-Status: Pending
+---
+ vnt-core/src/tunnel_core/p2p/transport/nat_test.rs | 14 +++++++++++++-
+ 1 file changed, 13 insertions(+), 1 deletion(-)
+
+diff --git a/vnt-core/src/tunnel_core/p2p/transport/nat_test.rs b/vnt-core/src/tunnel_core/p2p/transport/nat_test.rs
+--- a/vnt-core/src/tunnel_core/p2p/transport/nat_test.rs
++++ b/vnt-core/src/tunnel_core/p2p/transport/nat_test.rs
+@@ -37,7 +37,19 @@ async fn my_nat_info_impl(app_context: &AppState, puncher: &Puncher, policy: &Runt
+     if stun_server.is_empty() {
+         stun_server = default_udp_stun();
+     }
+-    match puncher.nat_info_with_servers(&stun_server).await {
++    // rustp2p resolves STUN addresses synchronously. Give it only numeric
++    // addresses so a stalled resolver cannot occupy the async worker.
++    let mut stun_addresses = Vec::new();
++    for server in &stun_server {
++        match tokio::net::lookup_host(server.as_str()).await {
++            Ok(addresses) => stun_addresses.extend(addresses.map(|address| address.to_string())),
++            Err(error) => log::warn!("STUN address {server:?}: {error}"),
++        }
++    }
++    if stun_addresses.is_empty() {
++        return;
++    }
++    match puncher.nat_info_with_servers(&stun_addresses).await {
+         Ok(mut nat_info) => {
+             // STUN NAT classification uses temporary sockets. The public
+             // mapping of the P2P socket is learned separately by sending a
