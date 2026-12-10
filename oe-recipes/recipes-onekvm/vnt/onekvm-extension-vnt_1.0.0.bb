@@ -53,7 +53,7 @@ FILES:vnt = "\
     ${bindir}/vnt2_cli \
     ${bindir}/vnt2_ctrl \
 "
-RDEPENDS:${PN} += "vnt (= ${EXTENDPKGV}) onekvm-kernel-module-tun"
+RDEPENDS:${PN} += "vnt (= ${EXTENDPKGV}) onekvm-kernel-module-tun onekvm-extension-dedicated-account"
 RREPLACES:vnt += "${PN}-runtime (<= 1.0.0-r0)"
 RCONFLICTS:vnt += "${PN}-runtime (<= 1.0.0-r0)"
 INSANE_SKIP:${PN} += "already-stripped"
