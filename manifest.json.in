@@ -1,5 +1,5 @@
 {
-  "manifest_version": 1,
+  "manifest_version": 2,
   "id": "vnt",
   "i18n": {
     "default": {"name": "VNT", "description": "Connect OneKVM to a VNT virtual LAN."},
@@ -15,7 +15,7 @@
   "homepage": "https://github.com/onekvm/onekvm-extension-vnt",
   "entrypoint": "bin/onekvm-vnt-controller",
   "kernel_modules": ["tun"],
-  "permissions": ["network", "network-admin"],
+  "permissions": ["network", "network-admin", "storage-transaction-write"],
   "capabilities": [],
   "services": [{
     "id": "vnt_cli",
