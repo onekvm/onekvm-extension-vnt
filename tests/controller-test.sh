@@ -7,6 +7,10 @@ trap 'rm -rf "$test_root"' EXIT HUP INT TERM
 mkdir -p "$test_root/config" "$test_root/data" "$test_root/sockets"
 printf '%s\n' '{"service_enabled":true,"network_code":"","password":"","server":"101.35.230.139:6660","device_name":"onekvm","device_mode":"tun","ip":""}' >"$test_root/config/config.json"
 
+# A pre-existing device ID must be usable without any write broker.
+printf '%s\n' 'stored-device' >"$test_root/data/device-id"
+chmod 0600 "$test_root/data/device-id"
+
 run_controller() {
     ONEKVM_EXTENSION_CONFIG="$test_root/config" \
     ONEKVM_EXTENSION_DATA="$test_root/data" \
@@ -58,8 +62,11 @@ ONEKVM_EXTENSION_SOCKET="$test_root/sockets" \
 ONEKVM_VNT2_CLI="$test_root/bin/vnt2_cli" \
     "$test_root/bin/onekvm-vnt-controller" --run
 grep -Fxq -- "--conf" "$test_root/data/vnt-arguments"
-grep -q 'network_code = "example-net"' "$test_root/data/vnt.toml"
-grep -q 'server = \["tcp://127.0.0.1:6660"\]' "$test_root/data/vnt.toml"
-grep -q 'password = "secret"' "$test_root/data/vnt.toml"
+grep -q 'network_code = "example-net"' "$test_root/sockets/generated/vnt.toml"
+grep -q 'server = \["tcp://127.0.0.1:6660"\]' "$test_root/sockets/generated/vnt.toml"
+grep -q 'password = "secret"' "$test_root/sockets/generated/vnt.toml"
 grep -vq -- 'secret' "$test_root/data/vnt-arguments"
-[ "$(stat -c '%a' "$test_root/data/vnt.toml")" = 600 ]
+[ "$(stat -c '%a' "$test_root/sockets/generated/vnt.toml")" = 600 ]
+grep -q 'stored-device' "$test_root/sockets/generated/vnt.toml"
+[ "$(cat "$test_root/data/device-id")" = stored-device ]
+[ ! -e "$test_root/data/vnt.toml" ]

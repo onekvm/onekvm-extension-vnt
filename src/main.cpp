@@ -1,3 +1,4 @@
+#include "userdata.hpp"
 #include <json-c/json.h>
 
 #include <fcntl.h>
@@ -47,6 +48,13 @@ std::string ConfigPath() {
 std::string DataPath() {
   return EnvironmentPath("ONEKVM_EXTENSION_DATA",
                          "/data/onekvm/extensions/vnt");
+}
+
+std::string GeneratedConfigDirectory() {
+  const auto sockets = EnvironmentPath("ONEKVM_EXTENSION_SOCKET", "");
+  if (!sockets.empty())
+    return sockets + "/generated";
+  return DataPath();
 }
 
 bool ReadFile(const std::string &path, bool allow_missing, std::string &data,
@@ -399,6 +407,13 @@ bool WriteSecret(const std::string &path, const std::string &data,
   return false;
 }
 
+bool StoreDeviceID(const std::string &path, const std::string &id,
+                   std::string &error) {
+  onekvm::UserdataWrite lease;
+  return lease.begin(error) && WriteSecret(path, id + "\n", error) &&
+         lease.finish(error);
+}
+
 bool LoadOrCreateDeviceID(const std::string &data, std::string &device_id,
                           std::string &error) {
   const std::string path = data + "/device-id";
@@ -415,7 +430,7 @@ bool LoadOrCreateDeviceID(const std::string &data, std::string &device_id,
     if (!existing.empty() && ValidName(existing, 64)) {
       device_id = existing;
       return (status.st_mode & 07777) == 0600 ||
-             WriteSecret(path, existing + "\n", error);
+             StoreDeviceID(path, existing, error);
     }
   } else {
     return false;
@@ -429,7 +444,7 @@ bool LoadOrCreateDeviceID(const std::string &data, std::string &device_id,
     error = "kernel UUID is empty";
     return false;
   }
-  if (!WriteSecret(path, existing + "\n", error))
+  if (!StoreDeviceID(path, existing, error))
     return false;
   device_id = existing;
   return true;
@@ -567,7 +582,7 @@ void PrintStatus(const Settings &settings) {
 bool PrepareConfig(const Settings &settings, const std::string &data,
                    std::string &error) {
   std::string device_id;
-  if (!LoadOrCreateDeviceID(data, device_id, error))
+  if (!LoadOrCreateDeviceID(DataPath(), device_id, error))
     return false;
   return WriteSecret(data + "/vnt.toml", RenderConfig(settings, device_id), error);
 }
@@ -629,7 +644,7 @@ bool Controller(std::string &error) {
     return true;
   }
   if (event == "enable" || event == "config_changed") {
-    const auto data = DataPath();
+    const auto data = GeneratedConfigDirectory();
     if (!PrepareDirectory(data, 0750, error) ||
         !PrepareConfig(settings, data, error))
       return false;
@@ -649,7 +664,7 @@ int Run(std::string &error) {
     error = "VNT client is not configured";
     return 1;
   }
-  const std::string data = DataPath();
+  const std::string data = GeneratedConfigDirectory();
   if (!PrepareDirectory(data, 0750, error))
     return 1;
   if (!PrepareConfig(settings, data, error))
